@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Preserve decoded bytes and report source read failures from `InflateStream`
 - Fix `StreamWrapper` flushes reporting failure
 - Fix `CachingStream` skipping unread bytes after repeated writes
 

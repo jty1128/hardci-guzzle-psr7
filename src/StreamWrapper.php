@@ -13,6 +13,8 @@ use Psr\Http\Message\StreamInterface;
  */
 final class StreamWrapper
 {
+    private static ?\SplObjectStorage $readExceptions = null;
+
     /** @var resource */
     public $context;
 
@@ -97,6 +99,8 @@ final class StreamWrapper
         try {
             return $this->stream->read($count);
         } catch (\RuntimeException $e) {
+            self::readExceptions()->attach($this->stream, $e);
+
             return false;
         }
     }
@@ -108,6 +112,11 @@ final class StreamWrapper
         } catch (\RuntimeException $e) {
             return -1;
         }
+    }
+
+    public function stream_close(): void
+    {
+        self::readExceptions()->detach($this->stream);
     }
 
     public function stream_flush(): bool
@@ -250,5 +259,38 @@ final class StreamWrapper
             'blksize' => 0,
             'blocks' => 0,
         ];
+    }
+
+    public static function hasReadException(StreamInterface $stream): bool
+    {
+        return self::readExceptions()->contains($stream);
+    }
+
+    public static function takeReadException(StreamInterface $stream): ?\RuntimeException
+    {
+        $exceptions = self::readExceptions();
+
+        if (!$exceptions->contains($stream)) {
+            return null;
+        }
+
+        $exception = $exceptions[$stream];
+
+        if (!$exception instanceof \RuntimeException) {
+            return null;
+        }
+
+        $exceptions->detach($stream);
+
+        return $exception;
+    }
+
+    private static function readExceptions(): \SplObjectStorage
+    {
+        if (self::$readExceptions === null) {
+            self::$readExceptions = new \SplObjectStorage();
+        }
+
+        return self::$readExceptions;
     }
 }

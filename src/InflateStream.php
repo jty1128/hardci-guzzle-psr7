@@ -45,6 +45,12 @@ final class InflateStream implements StreamInterface
             return $this->stream->read($length);
         }
 
+        $sourceException = StreamWrapper::takeReadException($this->source);
+
+        if ($sourceException !== null) {
+            $this->throwSourceReadException($sourceException);
+        }
+
         try {
             $data = $this->stream->read($length);
         } catch (TimeoutException $e) {
@@ -57,11 +63,45 @@ final class InflateStream implements StreamInterface
             throw $e;
         }
 
-        if ($data === '' && StreamTimeout::isReadTimedOut($this->source)) {
-            throw new TimeoutException('Unable to read from stream: timed out');
+        if ($data === '') {
+            $sourceException = StreamWrapper::takeReadException($this->source);
+
+            if ($sourceException !== null) {
+                $this->throwSourceReadException($sourceException);
+            }
+
+            if (StreamTimeout::isReadTimedOut($this->source)) {
+                throw new TimeoutException('Unable to read from stream: timed out');
+            }
         }
 
         return $data;
+    }
+
+    public function eof(): bool
+    {
+        if ($this->source !== null && StreamWrapper::hasReadException($this->source)) {
+            return false;
+        }
+
+        return $this->stream->eof();
+    }
+
+    private function throwSourceReadException(\RuntimeException $exception): void
+    {
+        $source = $this->source;
+
+        if ($exception instanceof TimeoutException
+            || ($source !== null && StreamTimeout::isReadTimedOut($source))
+        ) {
+            throw new TimeoutException(
+                'Unable to read from stream: timed out',
+                0,
+                $exception
+            );
+        }
+
+        throw new \RuntimeException('Unable to read from stream', 0, $exception);
     }
 
     public function close(): void
