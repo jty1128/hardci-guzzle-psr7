@@ -191,10 +191,11 @@ $fnStream->rewind();
 
 `GuzzleHttp\Psr7\InflateStream`
 
-Uses PHP's zlib.inflate filter to inflate zlib (HTTP deflate, RFC1950) or gzipped (RFC1952) content.
+Uses PHP's zlib inflate functions to inflate zlib (HTTP deflate, RFC1950) or
+gzipped (RFC1952) content.
 
-This stream decorator converts the provided stream to a PHP stream resource,
-appends the zlib.inflate filter, and wraps the filtered resource as a stream.
+This stream decorator reads the compressed source stream directly and feeds
+the raw bytes into an inflate context, buffering the decompressed output.
 
 Closing an `InflateStream` also closes the compressed source stream it decorates; `detach()` leaves the source stream open.
 
